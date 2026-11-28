@@ -1,0 +1,24 @@
+---
+engines:
+  prospector:
+    enabled: false
+
+duplication:
+  exclude_paths:
+    - "build/**"
+    - ".gradle/**"
+    - ".template-cache/**"
+    - "gradle/wrapper/**"
+    - "run/**"
+    - "**/resources/assets/**"
+    - "**/resources/data/**"
+
+exclude_paths:
+  - "build/**"
+  - "**/build/**"
+  - ".gradle/**"
+  - ".template-cache/**"
+  - "gradle/wrapper/**"
+  - "run/**"
+  - "**/resources/assets/**"
+  - "**/resources/data/**"

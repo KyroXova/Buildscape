@@ -1,5 +1,6 @@
 plugins {
     id 'java-library'
+    id 'jacoco'
     id 'xyz.wagyourtail.unimined'
 }
 
@@ -444,5 +445,13 @@ tasks.register('dumpBlockStates', JavaExec) {
         args = [providers.gradleProperty('showcaseOutput')
                 .map { file(it).absolutePath }
                 .getOrElse(layout.buildDirectory.file('showcase/blockstates.json').get().asFile.absolutePath)]
+    }
+}
+
+tasks.named('jacocoTestReport', JacocoReport) {
+    dependsOn tasks.named('test')
+    reports {
+        xml.required = true
+        html.required = true
     }
 }

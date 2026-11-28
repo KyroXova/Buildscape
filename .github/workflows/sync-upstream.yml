@@ -1,0 +1,77 @@
+name: Sync Upstream
+
+on:
+  schedule:
+    - cron: '0 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: sync-upstream
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    name: Sync from HoYin1600p/Buildscape
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Configure git and fetch upstream
+        run: |
+          git config user.name "KyroXova"
+          git config user.email "kyroxova@gmail.com"
+          git remote add upstream https://github.com/HoYin1600p/Buildscape.git || git remote set-url upstream https://github.com/HoYin1600p/Buildscape.git
+          git fetch upstream --prune
+          git fetch origin --prune
+
+      - name: Sync main, dev/kyro-5.0.0, shared, and version branches
+        run: |
+          branches=(
+            "main"
+            "dev/kyro-5.0.0"
+            "shared"
+            "versions/1.18.2"
+            "versions/1.19.2"
+            "versions/1.20.1"
+            "versions/1.20.4"
+            "versions/1.20.6"
+            "versions/1.21.1"
+            "versions/1.21.4"
+            "versions/26.2"
+            "versions/26.3"
+            "versions/26.4"
+          )
+
+          for branch in "${branches[@]}"; do
+            if ! git show-ref --verify --quiet "refs/remotes/upstream/$branch"; then
+              echo "Skipping $branch (not found on upstream)"
+              continue
+            fi
+
+            if ! git show-ref --verify --quiet "refs/remotes/origin/$branch"; then
+              echo "Creating origin/$branch from upstream/$branch"
+              git push origin "refs/remotes/upstream/$branch:refs/heads/$branch" || echo "Failed to push new branch $branch"
+              continue
+            fi
+
+            behind=$(git rev-list --count "origin/$branch..upstream/$branch")
+            if [ "$behind" -eq 0 ]; then
+              echo "$branch is already up to date"
+              continue
+            fi
+
+            echo "Syncing $branch ($behind new commits from upstream)"
+            git checkout -B "$branch" "origin/$branch"
+            if git merge --no-edit "upstream/$branch"; then
+              git push origin "$branch" || echo "Failed to push $branch (may require PAT if workflow files changed)"
+            else
+              echo "Merge conflict on $branch; aborting merge for this branch"
+              git merge --abort || true
+            fi
+          done
